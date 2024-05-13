@@ -46,5 +46,5 @@ export OMP_NUM_THREADS=1
 CPUS={{ cpus_per_task }}
 
 cd ~/{{ bench_path }}
-parallel --env OMP_NUM_THREADS,PATH,LD_LIBRARY_PATH --joblog slurm_logs/slurm-${SLURM_JOBID}_${HOSTNAME}_par.log -P $SLURM_NTASKS -j $CPUS srun -N1 -c$CPUS -n1 --exact "./doserialjob {{ num_jobs_by_node }} $SLURM_ARRAY_TASK_ID {}" ::: {1..{{ num_jobs_by_node }}}
+parallel --env OMP_NUM_THREADS,PATH,LD_LIBRARY_PATH --joblog slurm_logs/slurm-${SLURM_JOBID}_${HOSTNAME}_par.log -P $SLURM_NTASKS -j $CPUS srun -N1 -c$CPUS -n1 --exact "./doserial.sh {{ num_jobs_by_node }} $SLURM_ARRAY_TASK_ID {}" ::: {1..{{ num_jobs_by_node }}}
 
