@@ -1,18 +1,16 @@
 #!/bin/bash
 #
-#SBATCH --cpus-per-task={{ cpus_per_task }}
-#SBATCH --ntasks={{ num_par_tasks }}
-
-{%- if num_nodes is not none %}
-#SBATCH --array=1-{{ num_nodes }}
-#SBATCH --nodes={{ num_nodes }}
-{%- endif %}
-
 #SBATCH --job-name={{ benchmark_name }}
 #SBATCH --time={{ slurm_timeout }}
 #SBATCH --partition={{ partition }}
 
+#SBATCH --nodes={{ num_nodes }}
+#SBATCH --ntasks={{ num_nodes }}
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task={{ cpus_per_task * num_par_tasks }}
+{%- if request_mem %}
 #SBATCH --mem-per-cpu={{ mem_per_cpu }}
+{%- endif %}
 {%- if email is not none %}
 #SBATCH --mail-user={{ email }}
 #SBATCH --mail-type=end
@@ -23,28 +21,43 @@
 {%- if cache_pinning %}
 #SBATCH --gres=cache:{{ cache_lines }}
 {%- endif %}
-#SBATCH --cpu-freq={{ min_freq }}-{{ max_freq }}:performance
+###SBATCH --cpu-freq={{ min_freq }}-{{ max_freq }}:performance
 {%- if write_scheduler_logs is not none %}
 {#- environment variable HOME is required as absolute paths on HPC environments differ occasionally #}
-#SBATCH --output={{ output_path }}/slurm-%A_%a_%N_stdout.log
-#SBATCH --error={{ output_path }}/slurm-%A_%a_%N_stderr.log
+#SBATCH --output={{ output_path }}/slurm-%j_stdout.log
+#SBATCH --error={{ output_path }}/slurm-%j_stderr.log
 {%- else %}
 #SBATCH --output=/dev/null
 #SBATCH --error=/dev/null
 {%- endif %}
-
-{%- if exclusive %}:
+{%- if exclusive %}
 #SBATCH --exclusive
 {%- endif %}
 
-###SBATCH --nodes=2
-###SBATCH --ntasks=6
-###SBATCH --cpus-per-task=16
-###SBATCH --exclusive
+# This is a single (non-array) job that spans {{ num_nodes }} node(s). The batch
+# script itself only runs on the first allocated node, so we use one outer
+# `srun` step (one rank per node) to start a GNU-parallel worker pool on
+# every node concurrently. Each node's worker pool pulls its share of
+# {{ num_jobs_by_node }} tasks (out of the full start_list.txt) and runs up
+# to {{ num_par_tasks }} of them at a time, {{ cpus_per_task }} cpu(s) each.
+#
+# Note: doserial.sh is invoked directly by GNU parallel (no nested `srun`).
+# A nested `srun --exact` here would try to carve out cpus from a job step
+# that the (non-exact) outer `srun` already claimed in full, and the two
+# steps deadlock waiting on each other's resources.
 
 export OMP_NUM_THREADS=1
+NUM_PAR_TASKS={{ num_par_tasks }}
 CPUS={{ cpus_per_task }}
+NUM_JOBS_BY_NODE={{ num_jobs_by_node }}
 
 cd ~/{{ bench_path }}
-parallel --env OMP_NUM_THREADS,PATH,LD_LIBRARY_PATH --joblog slurm_logs/slurm-${SLURM_JOBID}_${HOSTNAME}_par.log -P $SLURM_NTASKS -j $CPUS srun -N1 -c$CPUS -n1 --exact "./doserial.sh {{ num_jobs_by_node }} $SLURM_ARRAY_TASK_ID {}" ::: {1..{{ num_jobs_by_node }}}
 
+srun --ntasks=$SLURM_NTASKS --ntasks-per-node=1 --cpu-bind=none bash -c "
+NODE_IDX=\$((SLURM_PROCID+1))
+parallel --env OMP_NUM_THREADS,PATH,LD_LIBRARY_PATH \
+  --joblog slurm_logs/slurm-\${SLURM_JOB_ID}_\${SLURMD_NODENAME}_par.log \
+  -P $NUM_PAR_TASKS \
+  ./doserial.sh $NUM_JOBS_BY_NODE \$NODE_IDX {} \
+  ::: \$(seq 1 $NUM_JOBS_BY_NODE)
+"

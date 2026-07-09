@@ -68,6 +68,7 @@ class BenchConfig:
     packed_job: Optional[bool] = False
     num_par_tasks: Optional[bool] = 1
     slurm_timeout: Optional[str] = None
+    request_mem: Optional[bool] = True
 
 def main() -> None:
     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -406,7 +407,8 @@ def main() -> None:
             
                 outputText = slurm_template.render(benchmark_name=instanceset_name, slurm_timeout=slurm_timeout,
                                                    partition=bench_config.partition, cpus_per_task=cpus,
-                                                   mem_per_cpu=mem_per_cpu, email=bench_config.email,
+                                                   mem_per_cpu=mem_per_cpu, request_mem=bench_config.request_mem,
+                                                   email=bench_config.email,
                                                    account=bench_config.billing,
                                                    cache_pinning=bench_config.cache_pinning, cache_lines=cache_lines,
                                                    min_freq=min_freq, max_freq=max_freq,
