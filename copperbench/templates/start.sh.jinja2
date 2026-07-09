@@ -80,9 +80,9 @@ pushd /sys/devices/system/cpu
 paste <(cat cpu*/cpufreq/affected_cpus) <(cat cpu*/cpufreq/scaling_cur_freq) | column -s $'\t' -t
 popd
 
-echo "Testing CPU Frequency Scaling for 5s"
-timeout 5s perf  stat -o {{ shm_dir }}/output/perf_cycles.log -e cycles -I 1000 cat /dev/urandom > /dev/null
-echo "---DONE---"
+#echo "Testing CPU Frequency Scaling for 5s"
+#timeout 5s perf  stat -o {{ shm_dir }}/output/perf_cycles.log -e cycles -I 1000 cat /dev/urandom > /dev/null
+#echo "---DONE---"
 
 {%- if python_conda_env %}
 echo "c Activating Conda environment"

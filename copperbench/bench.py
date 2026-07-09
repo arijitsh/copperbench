@@ -118,7 +118,7 @@ def main() -> None:
         else:
             bench_name_prefix = f'{bench_config.name}/'
 
-    rs_time = bench_config.timeout + bench_config.slurm_time_buffer
+    rs_time = bench_config.timeout 
     
     warn_large_task_num = bench_config.warn_large_task_num
     chunks = bench_config.chunks
@@ -391,7 +391,7 @@ def main() -> None:
                 # TODO: add flag for old array jobs
                 if not packed_job:
                     slurm_template = templateEnv.get_template('batch_job.slurm.jinja2')
-                    slurm_time = rs_time + bench_config.runsolver_kill_delay
+                    slurm_time = rs_time + bench_config.runsolver_kill_delay + bench_config.slurm_time_buffer
                     slurm_timeout = datetime.timedelta(seconds=slurm_time)
                 else:
                     slurm_template = templateEnv.get_template('batch_job_packing.slurm.jinja2')
@@ -414,7 +414,7 @@ def main() -> None:
                                                    output_path=output_path,
                                                    max_parallel_jobs=bench_config.max_parallel_jobs,
                                                    lstart_scripts=len(scripts), exclusive=bench_config.exclusive,
-                                                   bench_path=bench_path, num_nodes=2, num_par_tasks=num_par_tasks,
+                                                   bench_path=bench_path, num_nodes=num_nodes, num_par_tasks=num_par_tasks,
                                                    start_list=start_list, num_jobs_by_node=num_jobs_by_node)
                 with open(Path(bench_name_prefix, bench_config_name, instanceset_name, fname), 'w') as fh:
                     fh.write(outputText)
