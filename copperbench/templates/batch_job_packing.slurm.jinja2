@@ -33,6 +33,9 @@
 {%- if exclusive %}
 #SBATCH --exclusive
 {%- endif %}
+{%- if num_nodes > 1 %}
+#SBATCH --no-kill
+{%- endif %}
 
 # This is a single (non-array) job that spans {{ num_nodes }} node(s). The batch
 # script itself only runs on the first allocated node, so we use one outer
@@ -53,7 +56,9 @@ NUM_JOBS_BY_NODE={{ num_jobs_by_node }}
 
 cd ~/{{ bench_path }}
 
-srun --ntasks=$SLURM_NTASKS --ntasks-per-node=1 --cpu-bind=none bash -c "
+srun --ntasks=$SLURM_NTASKS --ntasks-per-node=1 --cpu-bind=none \
+  --output=slurm_logs/slurm-%j_%N_stdout.log --error=slurm_logs/slurm-%j_%N_stderr.log \
+  bash -c "
 NODE_IDX=\$((SLURM_PROCID+1))
 parallel --env OMP_NUM_THREADS,PATH,LD_LIBRARY_PATH \
   --joblog slurm_logs/slurm-\${SLURM_JOB_ID}_\${SLURMD_NODENAME}_par.log \
