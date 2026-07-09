@@ -4,7 +4,9 @@
 #SBATCH --time={{ slurm_timeout }}
 #SBATCH --partition={{ partition }}
 #SBATCH --cpus-per-task={{ cpus_per_task }}
+{%- if request_mem %}
 #SBATCH --mem-per-cpu={{ mem_per_cpu }}
+{%- endif %}
 {%- if email is not none %}
 #SBATCH --mail-user={{ email }}
 #SBATCH --mail-type=end
@@ -30,7 +32,7 @@
 #SBATCH --array=1-{{ lstart_scripts }}
 {%- endif %}
 
-{%- if exclusive %}:
+{%- if exclusive %}
 #SBATCH --exclusive
 {%- endif %}
 #SBATCH --ntasks=1
